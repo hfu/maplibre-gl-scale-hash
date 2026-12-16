@@ -6,10 +6,10 @@ The same hash opens the map at the same reference scale at different latitudes. 
 
 ## Use
 
-Install the public GitHub repository with npm. The install builds the package locally.
+Install from GitHub. This is the supported installation command. The install builds the package locally.
 
 ```sh
-npm install maplibre-gl github:hfu/maplibre-gl-scale-hash
+npm install github:hfu/maplibre-gl-scale-hash
 ```
 
 Use `github:hfu/maplibre-gl-scale-hash#<commit>` to pin the extension to a commit.
