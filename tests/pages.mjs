@@ -44,12 +44,23 @@ try {
   const response = await page.goto(`${origin}${path}#s25000/43.0621/141.3544`);
   assert.ok(response.ok());
   await page.waitForFunction(() => location.hash === "#S25000/43.0621/141.3544");
-  assert.match(await page.locator("#scale").textContent(), /25,000/);
-  await page.getByRole("radio", { name: "ズーム" }).check();
+  assert.equal(await page.locator("html").getAttribute("lang"), "en");
+  assert.match(await page.locator("#scale").textContent(), /25,000.*0\.28 mm reference.*Zoom/);
+  const projection = page.getByRole("combobox", { name: "Projection", exact: true });
+  assert.equal(await projection.inputValue(), "mercator");
+  assert.deepEqual(await projection.locator("option").allTextContents(), ["Web Mercator", "Globe (adaptive)"]);
+  await page.getByRole("radio", { name: "Zoom", exact: true }).check();
   assert.match(new URL(page.url()).hash, /^#\d/);
+  await page.getByRole("radio", { name: "Scale denominator", exact: true }).check();
+  assert.equal(new URL(page.url()).hash, "#S25000/43.0621/141.3544");
+  await projection.selectOption("globe");
+  await page.waitForURL(url => url.searchParams.get("projection") === "globe");
+  await page.waitForFunction(() => document.querySelector("#scale").textContent.includes("25,000"));
+  assert.equal(await projection.inputValue(), "globe");
+  assert.equal(new URL(page.url()).hash, "#S25000/43.0621/141.3544");
   assert.deepEqual(errors, []);
   assert.ok(assets.length >= 2);
-  assert.ok(assets.every(asset => asset.pathname.startsWith(path) && asset.status === 200));
+  assert.ok(assets.every(asset => asset.pathname.startsWith(path) && [200, 304].includes(asset.status)));
   console.log(`GitHub Pages smoke test passed at ${path}`);
 } finally {
   await browser.close();

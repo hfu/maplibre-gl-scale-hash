@@ -4,6 +4,12 @@ ScaleHash unprojects two points half a CSS pixel to the left and right of the vi
 
 Use `#S{denominator}/{latitude}/{longitude}[/{bearing}/{pitch}]`. Changing the output mode keeps the current camera. Opening a scale hash solves for the camera zoom. If the requested scale exceeds the camera's zoom limits, the URL reflects the scale the camera reaches.
 
+## Why the demo calls this setting Projection
+
+The selector configures the rendering projection in the MapLibre style. The name **Projection** follows MapLibre's `projection.type` property and the `setProjection()` API. The demo keeps the choice in `?projection=mercator` or `?projection=globe`, alongside the separate camera hash. A shared link can therefore specify both how the map is drawn and what scale to open at. [Style specification](https://maplibre.org/maplibre-style-spec/projection/) · [MapLibre example](https://maplibre.org/maplibre-gl-js/docs/examples/add-a-simple-custom-layer-on-a-globe/)
+
+**Web Mercator** selects the planar projection at all zoom levels. **Globe (adaptive)** selects MapLibre's `globe` preset. The preset uses Vertical Perspective when zoomed out and transitions to Web Mercator between zoom levels 10 and 12. At street scale the Globe preset can look flat. The label describes the selected projection configuration across zoom levels. [Projection definitions and presets](https://maplibre.org/maplibre-style-spec/types/#projectiondefinition)
+
 ## Tilt, globe, and terrain
 
 The extension uses the geographic coordinates returned by MapLibre for the two sampled pixels. The sample describes the horizontal scale at the center. The vertical scale can differ, especially on a tilted map. With a terrain source, the sample measures the horizontal ellipsoidal distance between the two ground hits. Follow the surface of the terrain for applications that require slope distance.

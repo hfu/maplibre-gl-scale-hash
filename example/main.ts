@@ -30,10 +30,13 @@ map.once("load", () => {
   const scaleHash = attachScaleHash(map, { dpi });
   const readout = document.querySelector<HTMLOutputElement>("#scale")!;
   const url = document.querySelector<HTMLAnchorElement>("#camera-url")!;
+  const tilt = document.querySelector<HTMLButtonElement>("#tilt")!;
   function updateReadout() {
     const { denominator } = scaleHash.getScale();
-    readout.value = `1:${denominator.toLocaleString("ja-JP")}（${dpi === undefined ? "0.28 mm" : `${dpi} dpi`} 換算） · ズーム ${map.getZoom().toFixed(3)}`;
+    const referencePixel = dpi === undefined ? "0.28 mm" : `${dpi} dpi`;
+    readout.value = `1:${denominator.toLocaleString("en-US")} (${referencePixel} reference) · Zoom ${map.getZoom().toFixed(3)}`;
     url.textContent = url.href = location.href;
+    tilt.textContent = map.getPitch() > 0 ? "Reset tilt" : "Tilt 45°";
   }
 
   for (const input of document.querySelectorAll<HTMLInputElement>("input[name=hash-mode]")) {
@@ -58,7 +61,7 @@ map.once("load", () => {
     next.searchParams.set("projection", select.value);
     location.assign(next.href);
   });
-  document.querySelector("#tilt")!.addEventListener("click", () => {
+  tilt.addEventListener("click", () => {
     map.easeTo({ pitch: map.getPitch() > 0 ? 0 : 45 });
   });
 

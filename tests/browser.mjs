@@ -29,13 +29,13 @@ try {
     return [map.getZoom(), map.getCenter().lng, map.getCenter().lat, map.getBearing(), map.getPitch()];
   });
   const sapporo = await camera();
-  await page.getByRole("radio", { name: "ズーム" }).check();
+  await page.getByRole("radio", { name: "Zoom", exact: true }).check();
   assert.match(new URL(page.url()).hash, /^#\d/);
   assert.deepEqual(await camera(), sapporo);
-  await page.getByRole("radio", { name: "縮尺分母" }).check();
+  await page.getByRole("radio", { name: "Scale denominator", exact: true }).check();
   assert.equal(new URL(page.url()).hash, "#S25000/43.0621/141.3544");
   assert.deepEqual(await camera(), sapporo);
-  await page.getByRole("button", { name: "昭和基地 1:25,000" }).click();
+  await page.getByRole("button", { name: "Syowa Station 1:25,000" }).click();
   await page.waitForFunction(() => window.demo.map.getCenter().lat < 0);
   const syowa = await camera();
   assert.ok(Math.abs(sapporo[0] - syowa[0]) > 1);

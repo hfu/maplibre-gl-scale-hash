@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,7 +14,7 @@
     .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
     fieldset { display: flex; gap: 12px; align-items: center; border: 0; margin: 0; padding: 0; }
     legend { float: left; margin-right: 8px; font-weight: 600; }
-    label { display: inline-flex; align-items: center; gap: 4px; }
+    label, .projection { display: inline-flex; align-items: center; gap: 4px; }
     button, select { border: 1px solid #9db0c0; color: #16253a; background: #f6f9fb; border-radius: 7px; padding: 5px 10px; font: inherit; cursor: pointer; }
     output { font-weight: 600; color: #155a52; }
     #map { min-height: 60vh; }
@@ -26,19 +26,25 @@
     <h1>MapLibre GL ScaleHash</h1>
     <div class="controls">
       <fieldset>
-        <legend>URL の表記</legend>
-        <label><input type="radio" name="hash-mode" value="scale" checked> 縮尺分母</label>
-        <label><input type="radio" name="hash-mode" value="zoom"> ズーム</label>
+        <legend>URL format</legend>
+        <label><input type="radio" name="hash-mode" value="scale" checked> Scale denominator</label>
+        <label><input type="radio" name="hash-mode" value="zoom"> Zoom</label>
       </fieldset>
-      <label>投影法 <select id="projection"><option value="mercator">Web メルカトル</option><option value="globe">地球儀</option></select></label>
-      <button type="button" id="tilt">傾き 45°</button>
-      <button type="button" id="sapporo">札幌 1:25,000</button>
-      <button type="button" id="syowa">昭和基地 1:25,000</button>
+      <div class="projection">
+        <label for="projection">Projection</label>
+        <select id="projection">
+          <option value="mercator">Web Mercator</option>
+          <option value="globe">Globe (adaptive)</option>
+        </select>
+      </div>
+      <button type="button" id="tilt">Tilt 45°</button>
+      <button type="button" id="sapporo">Sapporo 1:25,000</button>
+      <button type="button" id="syowa">Syowa Station 1:25,000</button>
     </div>
-    <a id="camera-url" aria-label="現在の地図 URL"></a>
-    <output id="scale" aria-label="画面中心の縮尺とズーム"></output>
+    <a id="camera-url" aria-label="Current map URL"></a>
+    <output id="scale" aria-label="Scale and zoom at the center"></output>
   </header>
-  <div id="map" aria-label="地図"></div>
+  <div id="map" aria-label="Map"></div>
 </main>
 <script type="module" src="./main.ts"></script>
 </body>
