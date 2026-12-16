@@ -1,0 +1,54 @@
+{
+  "name": "maplibre-gl-scale-hash",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Share a MapLibre GL JS camera using a scale denominator or a zoom level.",
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "import": "./build/index.js",
+      "require": "./build/index.umd.cjs"
+    }
+  },
+  "files": [
+    "build",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "maplibre-gl": "^5.0.0 || ^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "maplibre-gl": "6.22.0",
+    "playwright": "1.66.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "scripts": {
+    "dev": "vite -c vite.config.example.ts",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "build:example": "vite build -c vite.config.example.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "vitest run",
+    "test:browser": "node tests/browser.mjs",
+    "test:pages": "node tests/pages.mjs"
+  },
+  "main": "./build/index.umd.cjs",
+  "module": "./build/index.js",
+  "types": "./build/index.d.ts",
+  "keywords": [
+    "maplibre",
+    "maplibre-gl",
+    "scale",
+    "url-hash"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hfu/maplibre-gl-scale-hash.git"
+  },
+  "author": "hfu",
+  "license": "CC0-1.0"
+}
