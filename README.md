@@ -6,6 +6,15 @@ The same hash opens the map at the same reference scale at different latitudes. 
 
 ## Use
 
+Install the public GitHub repository with npm. The install builds the package locally.
+
+```sh
+npm install maplibre-gl github:hfu/maplibre-gl-scale-hash
+```
+
+Use `github:hfu/maplibre-gl-scale-hash#<commit>` to pin the extension to a commit.
+
+
 ```ts
 import { Map } from "maplibre-gl";
 import { attachScaleHash } from "maplibre-gl-scale-hash";
@@ -49,7 +58,7 @@ npm run test:pages
 
 Set `CHROMIUM_PATH` to use an existing Chromium executable. The library build in `build/` contains the ESM and UMD bundles and TypeScript declarations. The static demo is generated in `docs/`. The Pages workflow publishes that artifact using the GitHub Actions publishing source. See [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-The package is marked private while the first release is prepared.
+The package is marked private to keep it off the npm registry. GitHub installs remain available.
 
 ## License
 

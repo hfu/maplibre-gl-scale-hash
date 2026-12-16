@@ -34,7 +34,8 @@
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "vitest run",
     "test:browser": "node tests/browser.mjs",
-    "test:pages": "node tests/pages.mjs"
+    "test:pages": "node tests/pages.mjs",
+    "prepare": "npm run build"
   },
   "main": "./build/index.umd.cjs",
   "module": "./build/index.js",
@@ -50,5 +51,8 @@
     "url": "git+https://github.com/hfu/maplibre-gl-scale-hash.git"
   },
   "author": "hfu",
-  "license": "CC0-1.0"
+  "license": "CC0-1.0",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
 }
