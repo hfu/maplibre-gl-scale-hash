@@ -58,7 +58,7 @@ try {
   await globe.waitForFunction(() => window.demo?.map.getProjection().type === "globe");
   const globeScale = await globe.evaluate(() => window.demo.scaleHash.getScale());
   assert.ok(Math.abs(globeScale.denominator - 50000000) <= 2, JSON.stringify({ globeScale, url: globe.url() }));
-  assert.equal(new URL(globe.url()).hash, `#S${globeScale.denominator}/43.0621/141.3544`);
+  assert.equal(new URL(globe.url()).hash, `#S${globeScale.denominator}/43.06/141.35`); // zoomed far out: two decimals, as MapLibre writes
 
   // Mapbox RGB-DEM encoding for a synthetic level surface 100 m above sea level.
   const terrainPng = await page.evaluate(() => {

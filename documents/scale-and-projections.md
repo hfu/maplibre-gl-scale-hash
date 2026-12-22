@@ -2,7 +2,7 @@
 
 ScaleHash unprojects two points half a CSS pixel to the left and right of the viewport center. It measures their local horizontal distance on GRS80 using the meridional and prime-vertical radii of curvature. The reference scale denominator is that distance divided by the reference pixel size, rounded to a positive integer. A screen's physical pixel size can differ from the reference pixel size.
 
-Use `#S{denominator}/{latitude}/{longitude}[/{bearing}/{pitch}]`. Changing the output mode keeps the current camera. Opening a scale hash solves for the camera zoom. If the requested scale exceeds the camera's zoom limits, the URL reflects the scale the camera reaches.
+Use `#S{denominator}/{latitude}/{longitude}[/{bearing}/{pitch}]`. Positions are written with as many decimals as keep the centre within half a pixel at the current zoom, the zoom with two, the bearing with one and the pitch as a whole number, as MapLibre GL JS does in its own hash. Changing the output mode keeps the current camera. Opening a scale hash solves for the camera zoom. If the requested scale exceeds the camera's zoom limits, the URL reflects the scale the camera reaches.
 
 ## Why the demo calls this setting Projection
 
