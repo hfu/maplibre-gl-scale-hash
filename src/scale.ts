@@ -1,4 +1,4 @@
-import { localDistance, type Coordinate } from "./ellipsoid.js";
+import { localDistance, radii, type Coordinate } from "./ellipsoid.js";
 
 export const STANDARD_PIXEL_METERS = 0.00028;
 export const CSS_PIXEL_METERS = 0.0254 / 96;
@@ -7,6 +7,18 @@ export type Unproject = (point: Point) => Coordinate;
 
 export function metersPerPx(unproject: Unproject, { x, y }: Point) {
   return localDistance(unproject({ x: x - 0.5, y }), unproject({ x: x + 0.5, y }));
+}
+
+/**
+ * Horizontal metres per CSS pixel at the centre of a Web Mercator view, from the camera alone: the parallel through
+ * the centre at this zoom (512 px tiles), turned by the bearing. For a view from straight above without terrain this
+ * is what `metersPerPx` measures.
+ */
+export function cameraMetersPerPx(latitude: number, zoom: number, bearing = 0) {
+  const { M, N } = radii(latitude);
+  const radians = Math.PI / 180;
+  const longitudePerPx = 2 * Math.PI / (512 * 2 ** zoom);
+  return longitudePerPx * Math.cos(latitude * radians) * Math.hypot(N * Math.cos(bearing * radians), M * Math.sin(bearing * radians));
 }
 
 export function denominator(mpp: number, pixelMeters = STANDARD_PIXEL_METERS) {
