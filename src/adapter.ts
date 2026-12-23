@@ -10,6 +10,8 @@ export type CameraAdapter = {
   getCamera(): Camera;
   jumpTo(camera: Camera): void;
   onMoveEnd(listener: () => void): () => void;
+  /** Metres per CSS pixel taken from the camera, where sampling the ground would mislead; null to sample. */
+  cameraScale?(): number | null;
 };
 type HashLocation = {
   read(): string;
@@ -18,7 +20,7 @@ type HashLocation = {
 };
 
 function sampleScale(camera: CameraAdapter, pixelMeters: number) {
-  const metersPerCssPixel = metersPerPx(camera.unproject, camera.getScreenCenter());
+  const metersPerCssPixel = camera.cameraScale?.() ?? metersPerPx(camera.unproject, camera.getScreenCenter());
   return { metersPerCssPixel, denominator: denominator(metersPerCssPixel, pixelMeters) };
 }
 

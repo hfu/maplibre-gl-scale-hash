@@ -1,6 +1,6 @@
 import type { Map } from "maplibre-gl";
 import { bindCameraHash, type ScaleHashMode } from "./adapter.js";
-import { STANDARD_PIXEL_METERS } from "./scale.js";
+import { cameraMetersPerPx, STANDARD_PIXEL_METERS } from "./scale.js";
 
 export type { ScaleHashMode } from "./adapter.js";
 export { STANDARD_PIXEL_METERS } from "./scale.js";
@@ -28,6 +28,11 @@ export function attachScaleHash(map: Map, { mode = "scale", dpi }: ScaleHashOpti
       return { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
     },
     unproject: ({ x, y }) => map.unproject([x, y]),
+    // Tilted over terrain, the two ground hits lie at different depths on any slope across the view, and before the
+    // elevation has arrived they are elsewhere again: the scale would depend on the terrain, and a hash written with
+    // it would not reopen the view. Take it from the camera there.
+    cameraScale: () => map.getTerrain() && map.getPitch() > 0 && (map.getProjection()?.type ?? "mercator") === "mercator"
+      ? cameraMetersPerPx(map.getCenter().lat, map.getZoom(), map.getBearing()) : null,
     getCamera: () => {
       const { lng, lat } = map.getCenter();
       return { lng, lat, zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };

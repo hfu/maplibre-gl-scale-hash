@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { radii, localDistance } from "../src/ellipsoid.ts";
-import { CSS_PIXEL_METERS, STANDARD_PIXEL_METERS, denominator } from "../src/scale.ts";
+import { CSS_PIXEL_METERS, STANDARD_PIXEL_METERS, cameraMetersPerPx, denominator, metersPerPx } from "../src/scale.ts";
 import { bindCameraHash, type CameraAdapter } from "../src/adapter.ts";
 import { parseHash, writeHash } from "../src/hash.ts";
 
@@ -72,4 +72,19 @@ test("standard pixel and CSS reference pixel", () => {
   assert.equal(denominator(mpp, CSS_PIXEL_METERS), 26457);
   assert.deepEqual(parseHash("#-1/43/141/20"), { zoom: -1, lat: 43, lng: 141, bearing: 20, pitch: 0 });
   assert.ok(parseHash(writeHash({ denominator: 25000, lng: 180, lat: 85.0511287798066 })));
+});
+
+test("camera scale equals the sampled scale of a flat view from above, at any bearing", () => {
+  for (const [lat, zoom, bearing] of [[0, 3, 0], [43.0621, 12.8, 35], [-69, 16, -120]]) {
+    const R = 6378137, rad = Math.PI / 180, world = 512 * 2 ** zoom;
+    const y0 = R * Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)), perPx = 2 * Math.PI * R / world;
+    // Web Mercator, turned by the bearing: screen x points to (cos, -sin) in (east, north).
+    const unproject = ({ x, y }: { x: number; y: number }) => {
+      const east = (x * Math.cos(bearing * rad) - y * Math.sin(bearing * rad)) * perPx;
+      const north = (-x * Math.sin(bearing * rad) - y * Math.cos(bearing * rad)) * perPx;
+      return { lng: east / R / rad, lat: (2 * Math.atan(Math.exp((y0 + north) / R)) - Math.PI / 2) / rad };
+    };
+    const sampled = metersPerPx(unproject, { x: 0, y: 0 });
+    assert.ok(Math.abs(cameraMetersPerPx(lat, zoom, bearing) / sampled - 1) < 1e-4, `${lat} ${zoom} ${bearing}`);
+  }
 });

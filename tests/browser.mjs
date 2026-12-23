@@ -80,6 +80,45 @@ try {
   await dpi.waitForFunction(() => window.demo.scaleHash.getScale().denominator === 20000);
   const terrain = await dpi.evaluate(() => window.demo.scaleHash.getScale());
 
+  // Tilted over terrain, MapLibre finds the ground under a pixel only coarsely, too coarsely for a one-pixel
+  // sample. The scale must then not depend on the terrain: the same camera, with or without it, gives the same scale.
+  const rampPng = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const v = 100100 + 100 * Math.abs(x - 128) + 100 * Math.abs(y - 128); // Mapbox RGB, 0.1 m steps: steep ridges
+      ctx.fillStyle = `rgb(${v >> 16},${(v >> 8) & 255},${v & 255})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const hill = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await stubRaster(hill);
+  await hill.route("**/ramp-dem/*.png", route => route.fulfill({ contentType: "image/png", body: Buffer.from(rampPng, "base64") }));
+  await hill.goto(`${base}#15/43.0621/141.3544/35/60`);
+  await hill.waitForFunction(() => window.demo?.map.loaded() && window.demo.map.getPitch() === 60);
+  const places = [[141.3544, 43.0621], [141.3601, 43.0650], [141.3502, 43.0587]];
+  const scales = () => hill.evaluate(async places => {
+    const { map, scaleHash } = window.demo, out = [];
+    for (const center of places) {
+      map.jumpTo({ center, zoom: 15 });
+      await new Promise(resolve => setTimeout(resolve, 400));
+      out.push(scaleHash.getScale().denominator);
+    }
+    return out;
+  }, places);
+  const without = await scales();
+  await hill.evaluate(base => {
+    const { map } = window.demo;
+    map.addSource("dem", { type: "raster-dem", tiles: [base + "ramp-dem/{z}-{x}-{y}.png"], tileSize: 256, maxzoom: 13 });
+    map.setTerrain({ source: "dem" });
+  }, base);
+  await hill.waitForFunction(() => window.demo.map.queryTerrainElevation(window.demo.map.getCenter()) > 1);
+  const over = await scales();
+  console.log(JSON.stringify({ without, over }));
+  assert.ok(over.every((n, i) => Math.abs(n - without[i]) <= 1), `over terrain ${over}, without ${without}`);
+
   const detach = await page.evaluate(() => {
     const { map, scaleHash, attachScaleHash } = window.demo;
     scaleHash.detach();
