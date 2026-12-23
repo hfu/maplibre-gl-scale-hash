@@ -88,3 +88,11 @@ test("camera scale equals the sampled scale of a flat view from above, at any be
     assert.ok(Math.abs(cameraMetersPerPx(lat, zoom, bearing) / sampled - 1) < 1e-4, `${lat} ${zoom} ${bearing}`);
   }
 });
+
+test("positions, zoom, bearing and pitch are rounded as in MapLibre's hash", () => {
+  const view = { lat: 43.062098765432, lng: 141.354412345678, bearing: 35.04999, pitch: 59.6 };
+  assert.equal(writeHash({ ...view, zoom: 14.2034567 }), "#14.2/43.0621/141.35441/35/60");
+  assert.equal(writeHash({ ...view, zoom: 14.2034567, denominator: 10830 }), "#S10830/43.0621/141.35441/35/60");
+  assert.equal(writeHash({ ...view, zoom: 3.21, bearing: 0, pitch: 0 }), "#3.21/43.06/141.35");
+  assert.equal(writeHash({ ...view, zoom: 0, bearing: 0, pitch: 0.2 }), "#0/43.1/141.4");
+});

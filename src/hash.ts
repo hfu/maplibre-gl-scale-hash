@@ -29,15 +29,29 @@ export function parseHash(hash: string): HashView | null {
   return scale ? { ...view, denominator: value } : { ...view, zoom: value };
 }
 
-export function writeHash(view: HashView) {
-  const { lat, lng, bearing = 0, pitch = 0 } = view;
+/** Rounds as MapLibre GL JS does in its own hash: enough decimals to hold the centre within half a pixel. */
+function decimalsFor(zoom: number) {
+  return Math.ceil((round(zoom, 2) * Math.LN2 + Math.log(512 / 360 / 0.5)) / Math.LN10);
+}
+
+function round(value: number, decimals: number) {
+  const m = 10 ** decimals;
+  return Math.round(value * m) / m;
+}
+
+/** `zoom`, when the view has one, sets how many decimals the position gets (also for a scale view). */
+export function writeHash(view: HashView & { zoom?: number }) {
+  const { lat, lng, zoom } = view;
+  const bearing = round(view.bearing ?? 0, 1);
+  const pitch = Math.round(view.pitch ?? 0);
   const scale = "denominator" in view;
   const format = (value: number) => value.toFixed(12).replace(/\.?0+$/, "");
-  const latitude = Math.abs(Number(format(lat))) > maxLatitude
-    ? String(Math.sign(lat) * maxLatitude) : format(lat);
+  const position = (value: number) => format(zoom === undefined ? value : round(value, decimalsFor(zoom)));
+  const latitude = Math.abs(Number(position(lat))) > maxLatitude
+    ? String(Math.sign(lat) * maxLatitude) : position(lat);
   const longitude = lng - 360 * Math.round(lng / 360);
-  const level = scale ? `S${view.denominator}` : format(view.zoom);
-  const center = `#${level}/${latitude}/${format(longitude)}`;
+  const level = scale ? `S${view.denominator}` : format(round((view as { zoom: number }).zoom, 2));
+  const center = `#${level}/${latitude}/${position(longitude)}`;
   if (pitch || (scale && bearing)) return `${center}/${format(bearing)}/${format(pitch)}`;
   return bearing ? `${center}/${format(bearing)}` : center;
 }
