@@ -96,3 +96,26 @@ test("positions, zoom, bearing and pitch are rounded as in MapLibre's hash", () 
   assert.equal(writeHash({ ...view, zoom: 3.21, bearing: 0, pitch: 0 }), "#3.21/43.06/141.35");
   assert.equal(writeHash({ ...view, zoom: 0, bearing: 0, pitch: 0.2 }), "#0/43.1/141.4");
 });
+
+test("setScale zooms to the denominator about the same centre and writes the hash", () => {
+  let camera = { lat: 43, lng: 141, zoom: 12, bearing: 0, pitch: 0 };
+  let current = "";
+  let moved = () => {};
+  const controller = bindCameraHash({
+    getScreenCenter: () => ({x: 0, y: 0}),
+    unproject: p => ({ lng: camera.lng + p.x / 2 ** camera.zoom, lat: camera.lat }),
+    getCamera: () => camera,
+    jumpTo: next => { camera = { lat: next.lat, lng: next.lng, zoom: next.zoom, bearing: next.bearing, pitch: next.pitch }; moved(); },
+    onMoveEnd: fn => { moved = fn; return () => { moved = () => {}; }; },
+  }, { read: () => current, replace: value => { current = value; }, onChange: () => () => {} }, "scale");
+  controller.setScale(25000);
+  assert.equal(controller.getScale().denominator, 25000);
+  assert.equal(current, "#S25000/43/141");
+  assert.equal(camera.lat, 43);
+  assert.equal(camera.lng, 141);
+  assert.throws(() => controller.setScale(0), RangeError);
+  controller.detach();
+  const zoom = camera.zoom;
+  controller.setScale(50000);
+  assert.equal(camera.zoom, zoom);
+});

@@ -26,7 +26,7 @@ function sampleScale(camera: CameraAdapter, pixelMeters: number) {
 
 function applyView(camera: CameraAdapter, view: HashView, pixelMeters: number) {
   const next = { ...view, zoom: camera.getCamera().zoom, bearing: view.bearing ?? 0, pitch: view.pitch ?? 0 };
-  if ("zoom" in view) {
+  if (!("denominator" in view)) {
     camera.jumpTo({ ...next, zoom: view.zoom });
     return;
   }
@@ -74,6 +74,14 @@ export function bindCameraHash(camera: CameraAdapter, location: HashLocation, in
       commit();
     },
     getScale: () => sampleScale(camera, pixelMeters),
+    /** Zooms so that the view has this scale denominator, keeping the centre, bearing and pitch. */
+    setScale(target: number) {
+      if (!attached) return;
+      applying = true;
+      try { applyView(camera, { ...camera.getCamera(), denominator: target }, pixelMeters); }
+      finally { applying = false; }
+      commit();
+    },
     detach() {
       if (!attached) return;
       attached = false;

@@ -24,10 +24,11 @@ const scaleHash = attachScaleHash(map, { mode: "scale" });
 
 scaleHash.setMode("zoom");
 const { denominator, metersPerCssPixel } = scaleHash.getScale();
+scaleHash.setScale(25000); // zoom to 1:25,000 about the same centre, and rewrite the URL
 scaleHash.detach();
 ```
 
-Keep MapLibre's built-in hash disabled on this map. Both modes read ordinary unnamed zoom hashes and scale hashes with `S` or `s`. Scale mode writes uppercase `S`. The extension updates the URL using `history.replaceState` after `moveend` or a mode change. Use one controller per window. Detaching leaves the current hash in place. Removing the map also detaches the controller.
+Keep MapLibre's built-in hash disabled on this map. Both modes read ordinary unnamed zoom hashes and scale hashes with `S` or `s`. Scale mode writes uppercase `S`. The extension updates the URL using `history.replaceState` after `moveend`, a mode change or `setScale`. Use one controller per window. Detaching leaves the current hash in place. Removing the map also detaches the controller.
 
 ## Options
 
