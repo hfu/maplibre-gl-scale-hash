@@ -2,6 +2,12 @@
 
 Share a scale denominator in a [MapLibre GL JS](https://maplibre.org/) URL, for example `#S25000/43.0621/141.3544`.
 
+[Demo](https://hfu.github.io/maplibre-gl-scale-hash/) · [Scale and projections](documents/scale-and-projections.md)
+
+This package measures the scale and keeps the camera in the URL. It draws nothing on the map. For an on-screen scale
+denominator, see [maplibre-gl-scale-denominator-control](https://github.com/hfu/maplibre-gl-scale-denominator-control),
+a MapLibre control built on this package.
+
 The same hash opens the map at the same reference scale at different latitudes. The zoom mode uses ordinary MapLibre camera notation. Switching modes rewrites the URL at the current camera position.
 
 ## Use
@@ -24,10 +30,34 @@ const scaleHash = attachScaleHash(map, { mode: "scale" });
 
 scaleHash.setMode("zoom");
 const { denominator, metersPerCssPixel } = scaleHash.getScale();
+scaleHash.setScale(25000); // zoom to 1:25,000 about the same centre, and rewrite the URL
 scaleHash.detach();
 ```
 
-Keep MapLibre's built-in hash disabled on this map. Both modes read ordinary unnamed zoom hashes and scale hashes with `S` or `s`. Scale mode writes uppercase `S`. The extension updates the URL using `history.replaceState` after `moveend` or a mode change. Use one controller per window. Detaching leaves the current hash in place. Removing the map also detaches the controller.
+Keep MapLibre's built-in hash disabled on this map. Use one controller per window. The package works with MapLibre GL JS 5 and 6 (peer dependency).
+
+## API
+
+`attachScaleHash(map, options?)` reads the current hash, moves the camera to it, and from then on rewrites the URL with `history.replaceState` after every `moveend`. A hash edited by hand or followed from a link is applied too. It throws an `Error` if a controller is already attached in the window, and a `RangeError` for an invalid `dpi`. It returns:
+
+| Member | Effect |
+| --- | --- |
+| `mode` | The current output mode, `"scale"` or `"zoom"` (read-only). |
+| `setMode(mode)` | Rewrites the URL in the other notation. The camera does not move. |
+| `getScale()` | `{ denominator, metersPerCssPixel }` at the centre of the view. |
+| `setScale(denominator)` | Zooms to that scale, keeping centre, bearing and pitch, and rewrites the URL. A positive integer, else `RangeError`. Where the map's zoom limits stop it, the URL shows the scale reached. |
+| `detach()` | Stops listening and leaves the hash in place. Removing the map does the same. |
+
+Also exported: `STANDARD_PIXEL_METERS` (0.00028) and the types `ScaleHashMode` and `ScaleHashOptions`.
+
+## URL format
+
+| Mode | Hash |
+| --- | --- |
+| scale | `#S{denominator}/{latitude}/{longitude}[/{bearing}/{pitch}]` |
+| zoom | `#{zoom}/{latitude}/{longitude}[/{bearing}[/{pitch}]]` |
+
+Both modes are read in either output mode; `s` is accepted for `S`. Scale mode writes uppercase `S`. Numbers are rounded as MapLibre GL JS rounds its own hash (see [scale and projections](documents/scale-and-projections.md)). A hash that does not parse is left alone.
 
 ## Options
 

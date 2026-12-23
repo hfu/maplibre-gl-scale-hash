@@ -66,6 +66,7 @@ export function attachScaleHash(map: Map, { mode = "scale", dpi }: ScaleHashOpti
     get mode() { return controller.mode; },
     setMode: controller.setMode,
     getScale: controller.getScale,
+    setScale: controller.setScale,
     detach,
   };
 }
