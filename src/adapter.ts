@@ -12,6 +12,8 @@ export type CameraAdapter = {
   onMoveEnd(listener: () => void): () => void;
   /** Metres per CSS pixel taken from the camera, where sampling the ground would mislead; null to sample. */
   cameraScale?(): number | null;
+  /** The ground under the centre got another height while the camera rested, as when elevation tiles arrive. */
+  onGroundChange?(listener: () => void): () => void;
 };
 type HashLocation = {
   read(): string;
@@ -22,6 +24,10 @@ type HashLocation = {
 function sampleScale(camera: CameraAdapter, pixelMeters: number) {
   const metersPerCssPixel = camera.cameraScale?.() ?? metersPerPx(camera.unproject, camera.getScreenCenter());
   return { metersPerCssPixel, denominator: denominator(metersPerCssPixel, pixelMeters) };
+}
+
+function sameCamera(a: Camera, b: Camera) {
+  return a.lng === b.lng && a.lat === b.lat && a.zoom === b.zoom && a.bearing === b.bearing && a.pitch === b.pitch;
 }
 
 function applyView(camera: CameraAdapter, view: HashView, pixelMeters: number) {
@@ -41,6 +47,29 @@ export function bindCameraHash(camera: CameraAdapter, location: HashLocation, in
   let attached = true;
   let mode = initialMode;
   let lastWritten: string | undefined;
+  // The scale asked for last, as long as the camera stays where it was put for it.
+  let asked: { denominator: number; camera: Camera } | undefined;
+
+  function apply(view: HashView) {
+    applying = true;
+    try { applyView(camera, view, pixelMeters); }
+    finally { applying = false; }
+    asked = "denominator" in view ? { denominator: view.denominator, camera: camera.getCamera() } : undefined;
+    commit();
+  }
+
+  function moved() {
+    if (applying) return;
+    if (asked && !sameCamera(asked.camera, camera.getCamera())) asked = undefined;
+    commit();
+  }
+
+  function groundChanged() {
+    if (applying || !attached) return;
+    if (asked && sampleScale(camera, pixelMeters).denominator !== asked.denominator) {
+      apply({ ...camera.getCamera(), denominator: asked.denominator });
+    } else commit();
+  }
 
   function commit() {
     if (applying || !attached) return;
@@ -55,16 +84,13 @@ export function bindCameraHash(camera: CameraAdapter, location: HashLocation, in
     if (!attached || location.read() === lastWritten) return;
     lastWritten = undefined;
     const view = parseHash(location.read());
-    if (!view) return;
-    applying = true;
-    try { applyView(camera, view, pixelMeters); }
-    finally { applying = false; }
-    commit();
+    if (view) apply(view);
   }
 
   // Apply the incoming view before listening to camera events triggered by the jump.
   read();
-  const stopMove = camera.onMoveEnd(commit);
+  const stopMove = camera.onMoveEnd(moved);
+  const stopGround = camera.onGroundChange?.(groundChanged);
   const stopHash = location.onChange(read);
   return {
     get mode() { return mode; },
@@ -77,15 +103,13 @@ export function bindCameraHash(camera: CameraAdapter, location: HashLocation, in
     /** Zooms so that the view has this scale denominator, keeping the centre, bearing and pitch. */
     setScale(target: number) {
       if (!attached) return;
-      applying = true;
-      try { applyView(camera, { ...camera.getCamera(), denominator: target }, pixelMeters); }
-      finally { applying = false; }
-      commit();
+      apply({ ...camera.getCamera(), denominator: target });
     },
     detach() {
       if (!attached) return;
       attached = false;
       stopMove();
+      stopGround?.();
       stopHash();
     },
   };

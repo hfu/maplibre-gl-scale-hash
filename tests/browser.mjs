@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { demTile } from "./fixtures/dem.mjs";
 
 const server = await createServer({ configFile: "vite.config.example.ts", mode: "test", server: { host: "127.0.0.1", port: 0 } });
 await server.listen();
@@ -118,6 +119,67 @@ try {
   const over = await scales();
   console.log(JSON.stringify({ without, over }));
   assert.ok(over.every((n, i) => Math.abs(n - without[i]) <= 1), `over terrain ${over}, without ${without}`);
+
+  // Seen from above, a drag over a mountain keeps the camera's height: the zoom changes, the scale must not.
+  const mountain = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  mountain.on("pageerror", error => errors.push(error.message));
+  await stubRaster(mountain);
+  await mountain.route("**/mountain-dem/*.png", route => {
+    const [z, x, y] = route.request().url().match(/(\d+)-(\d+)-(\d+)\.png/).slice(1).map(Number);
+    return route.fulfill({ contentType: "image/png", body: demTile(z, x, y, (lng, lat) =>
+      1898 * Math.max(0, 1 - Math.hypot((lng - 140.81) * Math.cos(lat * Math.PI / 180), lat - 42.8) / 0.08)) });
+  });
+  const openMountain = async hash => {
+    await mountain.goto("about:blank");
+    await mountain.goto(base + hash);
+    await mountain.waitForFunction(() => window.demo?.map.loaded());
+    await mountain.evaluate(async base => {
+      const { map } = window.demo;
+      map.addSource("dem", { type: "raster-dem", tiles: [base + "mountain-dem/{z}-{x}-{y}.png"], tileSize: 256, maxzoom: 12 });
+      map.setTerrain({ source: "dem" });
+      await map.once("idle");
+    }, base);
+  };
+  const state = () => mountain.evaluate(() => {
+    const { map, scaleHash } = window.demo;
+    // The scale of the ground at the centre, for comparison: sampled from above, from the zoom when tilted.
+    const { lat } = map.getCenter();
+    const degrees = map.getPitch() ? 360 / (512 * 2 ** map.getZoom()) : map.unproject([640.5, 400]).lng - map.unproject([639.5, 400]).lng;
+    const sin = Math.sin(lat * Math.PI / 180);
+    const ground = Math.round(degrees * Math.PI / 180 * Math.cos(lat * Math.PI / 180) * 6378137 / Math.sqrt(1 - 0.0066943800229 * sin * sin) / 0.00028);
+    return { ground, lng: map.getCenter().lng, zoom: map.getZoom(), elevation: map.getCenterElevation(), denominator: scaleHash.getScale().denominator, hash: location.hash };
+  });
+  const dragOver = async (pitch, times) => {
+    await openMountain(`#S25000/42.8/140.7${pitch ? `/0/${pitch}` : ""}`);
+    const states = [await state()];
+    for (let i = 0; i < times; i++) {
+      await mountain.mouse.move(900, 400);
+      await mountain.mouse.down();
+      await mountain.mouse.move(500, 400, { steps: 10 });
+      await mountain.waitForTimeout(300); // at rest before the release: no inertia
+      await mountain.mouse.up();
+      await mountain.evaluate(() => new Promise(resolve => { window.demo.map.once("idle", resolve); window.demo.map.triggerRepaint(); }));
+      states.push(await state());
+    }
+    console.log(JSON.stringify({ dragOver: pitch, elevation_zoom_ground_denominator: states.map(s => [Math.round(s.elevation), s.zoom.toFixed(3), s.ground, s.denominator]) }));
+    return states;
+  };
+  const above = await dragOver(0, 4);
+  assert.ok(Math.max(...above.map(s => s.elevation)) > 1500, JSON.stringify(above));
+  assert.ok(Math.max(...above.map(s => s.zoom)) - above[0].zoom > 0.25, JSON.stringify(above));
+  for (const s of above) assert.ok(Math.abs(s.denominator - 25000) <= 25 && s.hash.startsWith(`#S${s.denominator}/`), JSON.stringify(above));
+  await dragOver(10, 4);
+  await dragOver(20, 4);
+  const tilted = await dragOver(45, 4);
+  assert.ok(Math.min(...tilted.map(s => s.denominator)) < 22000, JSON.stringify(tilted)); // the ground at the centre
+
+  // A scale opened on high ground holds once the elevation has arrived.
+  await openMountain("#S25000/42.8/140.81");
+  const summit = await state();
+  console.log(JSON.stringify({ summit }));
+  assert.ok(summit.elevation > 1800);
+  assert.ok(Math.abs(summit.denominator - 25000) <= 1, JSON.stringify(summit));
+  assert.match(summit.hash, /^#S25000\/42\.8\/140\.81$/);
 
   const detach = await page.evaluate(() => {
     const { map, scaleHash, attachScaleHash } = window.demo;

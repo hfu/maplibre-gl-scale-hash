@@ -44,7 +44,7 @@ Keep MapLibre's built-in hash disabled on this map. Use one controller per windo
 | --- | --- |
 | `mode` | The current output mode, `"scale"` or `"zoom"` (read-only). |
 | `setMode(mode)` | Rewrites the URL in the other notation. The camera does not move. |
-| `getScale()` | `{ denominator, metersPerCssPixel }` at the centre of the view. |
+| `getScale()` | `{ denominator, metersPerCssPixel }` at the centre of the view. Over terrain seen from above, at sea level. |
 | `setScale(denominator)` | Zooms to that scale, keeping centre, bearing and pitch, and rewrites the URL. A positive integer, else `RangeError`. Where the map's zoom limits stop it, the URL shows the scale reached. |
 | `detach()` | Stops listening and leaves the hash in place. Removing the map does the same. |
 
@@ -66,7 +66,7 @@ Both modes are read in either output mode; `s` is accepted for `S`. Scale mode w
 | `mode` | `"scale"` | Writes a scale denominator. Set `"zoom"` for ordinary MapLibre camera notation. |
 | `dpi` | 0.28 mm reference pixel | Sets the reference pixel to `0.0254 / dpi` meters. Use the same reference DPI on both ends when sharing a URL between deployments. |
 
-Scale is measured horizontally at the center of the viewport on GRS80. It is a reference scale based on the pixel size above. See [scale and projections](documents/scale-and-projections.md) for tilted maps, globe projection, and terrain.
+Scale is measured horizontally at the center of the viewport on GRS80. It is a reference scale based on the pixel size above. Over terrain, a view from straight above has the scale at sea level, like a paper map, and a view tilted 30° or more has the scale of the ground at the center. See [scale and projections](documents/scale-and-projections.md) for tilted maps, globe projection, and terrain.
 
 ## Develop
 
